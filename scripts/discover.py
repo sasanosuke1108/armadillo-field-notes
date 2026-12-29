@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+from threading import Lock
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -61,13 +63,29 @@ def new_source(title, text, url, published, label, kind, doi=''):
     return {'title':title,'body':text[:5400], 'url':url,'published':published,
             'publisher':label,'kind':kind,'doi':doi.lower()}
 
+crossref_lock=Lock()
+
+def crossref_page(params):
+    url='https://api.crossref.org/works?'+urlencode(params)
+    with crossref_lock:
+        for attempt in range(3):
+            time.sleep(1)
+            try: return json.loads(fetch(url))['message']
+            except HTTPError as exc:
+                if exc.code not in (429,503) or attempt==2: raise
+                delay=exc.headers.get('Retry-After','')
+                if delay and not delay.isdigit(): raise
+                wait=int(delay) if delay else 5*(attempt+1)
+                if wait>60: raise
+                time.sleep(wait)
+
 def papers(start, end, search='armadillo'):
     params={'query.title':search,'filter':f'from-pub-date:{start},until-pub-date:{end},has-abstract:true,type:journal-article',
-            'rows':50,'sort':'published','order':'desc'}
+            'rows':50}
     params['cursor']='*'
     rows=[]
     while True:
-        page=json.loads(fetch('https://api.crossref.org/works?'+urlencode(params)))['message']
+        page=crossref_page(params)
         items=page['items']
         rows.extend(items)
         if len(items)<params['rows']: break

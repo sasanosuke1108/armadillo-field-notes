@@ -190,6 +190,10 @@ def main():
     today=datetime.now(ZoneInfo('Asia/Tokyo')).date()
     feed=json.loads(FEED.read_text())
     state=json.loads(STATE.read_text()) if STATE.exists() else {}
+    if options.preview and state.get('monthlyStart')==today.replace(day=1).isoformat():
+        # Before the first scheduled run, preview its collection period with sources available today.
+        today=(today.replace(day=28)+timedelta(days=4)).replace(day=1)
+        print('初回の対象月を、現時点で取得できる資料だけで点検します。')
     update(today,state,feed,options.preview)
 
 if __name__=='__main__': main()
