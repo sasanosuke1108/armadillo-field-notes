@@ -1,8 +1,14 @@
-name: 図鑑の朝の更新
+name: 図鑑の月次更新
 on:
   schedule:
-    - cron: '0 22 * * *'  # 日本時間 翌日07:00
+    - cron: '0 7 1 * *'
+      timezone: 'Asia/Tokyo'
   workflow_dispatch:
+    inputs:
+      preview:
+        description: '検索と図鑑の点検のみ（記事・調査記録は変更しません）'
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: field-notes-publish
@@ -11,7 +17,7 @@ jobs:
   update:
     if: ${{ toJSON(github.event.repository.private) == 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 165
     permissions:
       contents: write
       pages: write
@@ -22,12 +28,18 @@ jobs:
           fetch-depth: 0
       - name: 配布前の図鑑を確認
         run: node scripts/check.mjs
-      - name: 論文・コラムの取得、日本語の校閲、問題の作成
+      - name: 前月の論文・コラムと過去分を調査
+        env:
+          PREVIEW: ${{ inputs.preview }}
         run: |
-          bash scripts/start-model.sh
-          python3 -u scripts/update.py
+          if [[ "$PREVIEW" == 'true' ]]; then
+            python3 -u scripts/update.py --preview
+          else
+            python3 -u scripts/update.py
+          fi
           node scripts/check.mjs
       - name: 更新と調査の続き位置を保存
+        if: ${{ inputs.preview != true }}
         run: |
           git add -- docs/content/feed.json scripts/source-state.json
           if ! git diff --cached --quiet; then
@@ -37,6 +49,7 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: 公開先の更新と照合
+        if: ${{ inputs.preview != true }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish.sh
