@@ -1,6 +1,60 @@
 {
  "articles": [
   {
+   "kind": "column",
+   "collection": "archive",
+   "topic": "field",
+   "published": "2023-03-27",
+   "title": "アルマジロの保護活動",
+   "intro": "アルマジロの保護活動について、具体的な事実を一つ選びます。",
+   "tag": "コラム",
+   "sections": [
+    [
+     "prose",
+     "アルマジロの保護活動",
+     "**アルマジロ（Tolypeutes tricinctus）の保護活動の一環として、研究チームは密林の周囲の草原でアルマジロを追跡しています**。これは、鋭い仙人掌や棘のある植物が存在するため、容易な捕捉は不可能です。（捉えやすくない理由は、植物の特徴によるもの）"
+    ]
+   ],
+   "species": [
+    48
+   ],
+   "pic": 48,
+   "sources": [
+    [
+     "Mongabay（ブラジル版）｜O vilarejo da Chapada Diamantina que se uniu para salvar o tatu-bola-da-caatinga",
+     "https://brasil.mongabay.com/2023/03/o-vilarejo-da-chapada-diamantina-que-se-uniu-para-salvar-o-tatu-bola-da-caatinga/"
+    ]
+   ],
+   "doi": "",
+   "key": "news-5c9edb310069c79bd31155199ca538bb"
+  },
+  {
+   "kind": "column",
+   "collection": "archive",
+   "topic": "field",
+   "published": "2025-03-09",
+   "title": "アルマジロと漁師との共存",
+   "intro": "アルマジロと漁師との関係改善の事例を紹介します。",
+   "tag": "コラム",
+   "sections": [
+    [
+     "prose",
+     "アルマジロと漁師との共存",
+     "**アルマジロ（Rhincodon typus）は世界最大の魚で、ペルーの海岸で保護プロジェクトにより漁師と共存するようになりました**。現在までに、プロジェクトにより212頭のアルマジロが確認されています。"
+    ]
+   ],
+   "species": [],
+   "pic": null,
+   "sources": [
+    [
+     "Mongabay（スペイン語版）｜Jaguares, tiburones ballena, tortugas, osos y armadillos se convierten en aliados inesperados de las comunidades para conservar la biodiversidad | Lecturas ambientales",
+     "https://es.mongabay.com/2025/03/jaguares-tiburones-ballena-tortugas-osos-armadillos-aliados-conservacion/"
+    ]
+   ],
+   "doi": "",
+   "key": "news-70d0541cde91570c86312c2c4aef402c"
+  },
+  {
    "kind": "paper",
    "collection": "archive",
    "topic": "field",
@@ -2647,10 +2701,54 @@
    "section": "article/news-04f1f6e72c1dde87ae8d67a397b31e8e/3",
    "label": "読みもの｜一度の観察から分かること",
    "evidence": "ハチが周囲を飛び続け、観察者は近づいて内部まで確かめられませんでした。"
+  },
+  {
+   "id": "jq-news-70d0541cde91570c86312c2c4aef402c-1",
+   "prompt": "アルマジロと漁師との共存はどのような場所で実現しましたか？\nA) ペルー\nB) インド\nC) シンガポール\nD) オーストラリア",
+   "choices": [
+    "A) ペルー",
+    "B) インド",
+    "C) シンガポール",
+    "D) オーストラリア"
+   ],
+   "why": "このプロジェクトはペルーで実施されており、漁師とアルマジロの共存が達成されました。",
+   "section": "article/news-70d0541cde91570c86312c2c4aef402c/1",
+   "label": "読みもの｜アルマジロと漁師との共存",
+   "evidence": "アルマジロ（Rhincodon typus）は世界最大の魚で、ペルーの海岸で保護プロジェクトにより漁師と共存するようになりました。現在までに、プロジェクトにより212頭のアルマジロが確認されています。"
+  },
+  {
+   "id": "jq-news-5c9edb310069c79bd31155199ca538bb-1",
+   "prompt": "アルマジロの保護活動の一環として、研究チームは密林の周囲の草原で何をしていますか？\nA) 植物の研究\nB) アルマジロの追跡\nC) 土地の開発\nD) 仙人掌の収穫\n正解: B",
+   "choices": [
+    "B) アルマジロの追跡",
+    "A) 植物の研究",
+    "C) 土地の開発",
+    "D) 仙人掌の収穫"
+   ],
+   "why": "研究チームはアルマジロの保護活動の一環として、密林の周囲の草原でアルマジロの追跡を行っています。これは、植物の特徴による捕捉の困難さから来ています。",
+   "section": "article/news-5c9edb310069c79bd31155199ca538bb/1",
+   "label": "読みもの｜アルマジロの保護活動",
+   "evidence": "アルマジロ（Tolypeutes tricinctus）の保護活動の一環として、研究チームは密林の周囲の草原でアルマジロを追跡しています。これは、鋭い仙人掌や棘のある植物が存在するため、容易な捕捉は不可能です。（捉えやすくない理由は、植物の特徴によるもの）"
   }
  ],
  "changes": {
   "article": [
+   {
+    "cursor": "2026-12-29~2news-70d0541cde91570c86312c2c4aef402c",
+    "kind": "article",
+    "action": "added",
+    "key": "news-70d0541cde91570c86312c2c4aef402c",
+    "title": "アルマジロと漁師との共存",
+    "note": ""
+   },
+   {
+    "cursor": "2026-12-29~2news-5c9edb310069c79bd31155199ca538bb",
+    "kind": "article",
+    "action": "added",
+    "key": "news-5c9edb310069c79bd31155199ca538bb",
+    "title": "アルマジロの保護活動",
+    "note": ""
+   },
    {
     "cursor": "2026-12-29~1article0040",
     "kind": "article",
@@ -3101,6 +3199,22 @@
    }
   ],
   "quiz": [
+   {
+    "cursor": "2026-12-29~2jq-news-70d0541cde91570c86312c2c4aef402c-1",
+    "kind": "quiz",
+    "action": "added",
+    "key": "jq-news-70d0541cde91570c86312c2c4aef402c-1",
+    "title": "アルマジロと漁師との共存はどのような場所で実現しましたか？\nA) ペルー\nB) インド\nC) シンガポール\nD) オーストラリア",
+    "note": ""
+   },
+   {
+    "cursor": "2026-12-29~2jq-news-5c9edb310069c79bd31155199ca538bb-1",
+    "kind": "quiz",
+    "action": "added",
+    "key": "jq-news-5c9edb310069c79bd31155199ca538bb-1",
+    "title": "アルマジロの保護活動の一環として、研究チームは密林の周囲の草原で何をしていますか？\nA) 植物の研究\nB) アルマジロの追跡\nC) 土地の開発\nD) 仙人掌の収穫\n正解: B",
+    "note": ""
+   },
    {
     "cursor": "2026-12-29~1quiz0070",
     "kind": "quiz",
