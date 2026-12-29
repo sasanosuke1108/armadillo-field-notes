@@ -89,18 +89,77 @@ function comparisonImage(s) {
     : img(s.id, 'eager');
 }
 
-function comparisonColumn(s, index, other) {
-  const options = atlas.species.map(item =>
-    '<option value="' + item.id + '"' + (s.id === item.id ? ' selected' : '') +
-    (other.id === item.id ? ' disabled' : '') + '>' + esc(item.name) + '</option>'
-  ).join('');
-  return '<div><label for="cmp' + index + '">' + (index + 1) + '種目</label>' +
-    '<select id="cmp' + index + '" data-cmp="' + index + '">' + options + '</select>' +
-    '<figure class="compare-figure"><button type="button" class="compare-image" data-enlarge="' + s.id +
+function comparisonFigure(s) {
+  return '<figure class="compare-figure"><button type="button" class="compare-image" data-enlarge="' + s.id +
     '" aria-haspopup="dialog" aria-label="' + esc(s.name) + 'の画像を拡大">' + comparisonImage(s) +
     '<span class="compare-zoom" aria-hidden="true">' + icon('search') + '拡大</span></button>' +
     '<figcaption><a href="#species/' + s.id + '" aria-label="' + esc(s.name) + 'の解説">' +
-    esc(s.name) + '</a></figcaption></figure></div>';
+    esc(s.name) + '</a></figcaption></figure>';
+}
+
+function comparisonColumn(s, index) {
+  const id = 'cmp' + index;
+  return '<div><label for="' + id + '">' + (index + 1) + '種目</label>' +
+    '<button type="button" id="' + id + '" class="compare-trigger" value="' + s.id + '" ' +
+    'aria-haspopup="dialog" aria-controls="species-picker" aria-label="' + (index + 1) + '種目：' + esc(s.name) + '">' +
+    esc(s.name) + '</button>' + comparisonFigure(s) + '</div>';
+}
+
+function bindComparisonPicker() {
+  const triggers = Array.from(document.querySelectorAll('.compare-trigger'));
+  const dialog = document.getElementById('species-picker');
+  const options = dialog.querySelector('.picker-options');
+  let activeIndex = 0;
+
+  triggers.forEach((trigger, index) => {
+    trigger.addEventListener('click', () => {
+      activeIndex = index;
+      dialog.querySelector('h2').textContent = (index + 1) + '種目を選ぶ';
+      const current = Number(trigger.value);
+      const other = Number(triggers[1 - index].value);
+      options.innerHTML = atlas.species.map(s =>
+        '<button type="button" value="' + s.id + '" aria-pressed="' + (s.id === current) + '"' +
+        (s.id === other ? ' disabled' : '') + '>' + esc(s.name) + '</button>'
+      ).join('');
+      dialog.showModal();
+      const selected = options.querySelector('[aria-pressed="true"]');
+      selected.focus({preventScroll:true});
+      options.scrollTop = selected.offsetTop - (options.clientHeight - selected.offsetHeight) / 2;
+    });
+  });
+
+  options.addEventListener('click', event => {
+    const choice = event.target.closest('button');
+    if (!choice || choice.disabled) return;
+    const trigger = triggers[activeIndex];
+    // Close before updating the comparison. The opener stays mounted for focus restoration.
+    dialog.close();
+    if (choice.value === trigger.value) return;
+    const selected = species.get(Number(choice.value));
+    trigger.value = choice.value;
+    trigger.textContent = selected.name;
+    trigger.setAttribute('aria-label', (activeIndex + 1) + '種目：' + selected.name);
+    trigger.parentElement.querySelector('figure').outerHTML = comparisonFigure(selected);
+    const [left, right] = triggers.map(button => species.get(Number(button.value)));
+    document.getElementById('comparison-rows').innerHTML = comparisonRows(left, right);
+    history.replaceState(null, '', '#compare/' + left.id + '/' + right.id);
+    announce((activeIndex + 1) + '種目を' + selected.name + 'に変更しました');
+  });
+
+  options.addEventListener('keydown', event => {
+    const enabled = Array.from(options.querySelectorAll('button:enabled'));
+    const index = enabled.indexOf(event.target);
+    const destinations = {ArrowDown:index + 1, ArrowUp:index - 1, Home:0, End:enabled.length - 1};
+    if (index < 0 || !(event.key in destinations)) return;
+    event.preventDefault();
+    enabled[Math.max(0, Math.min(enabled.length - 1, destinations[event.key]))].focus();
+  });
+
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  });
 }
 
 function openComparisonImage(s) {
@@ -114,12 +173,21 @@ function openComparisonImage(s) {
   dialog.showModal();
 }
 
+function comparisonRows(a, b) {
+ const groups=[['学名（世界共通の名前）',x=>'<i class="latin">'+esc(x.latin)+'</i>'],['仲間',x=>esc(atlas.families[x.family])],['体の長さ（鼻先から尾の付け根まで）',x=>'<strong>'+esc(x.head)+'</strong>'],['尾の長さ',x=>esc(x.tail)],['体重',x=>'<strong>'+esc(x.weight)+'</strong>'],['姿の見分け方',x=>rich(x.sects[0][1])],['生息地',x=>rich((x.sects.find(([t])=>t.includes('どこに'))||x.sects[1])[1])],['詳しく読む',x=>link(x.name,x.id)]];
+ return groups.map(([t,fn])=>'<section class="cmpgroup"><h2>'+t+'</h2><div class="cmprow"><div>'+fn(a)+'</div><div>'+fn(b)+'</div></div></section>').join('');
+}
+
 function showCompare(aa,bb){nav('compare');const a=species.get(+aa)||species.get(47),b=species.get(+bb)&&+bb!==a.id?species.get(+bb):species.get(a.id===48?47:48);
  const viewer = '<dialog id="compare-viewer" aria-labelledby="viewer-title"><div class="viewer-head">' +
    '<h2 id="viewer-title"></h2><form method="dialog"><button autofocus class="flatbtn">閉じる</button></form>' +
    '</div><div class="viewer-image"></div><p class="viewer-credit"></p></dialog>';
- const groups=[['学名（世界共通の名前）',x=>'<i class="latin">'+esc(x.latin)+'</i>'],['仲間',x=>esc(atlas.families[x.family])],['体の長さ（鼻先から尾の付け根まで）',x=>'<strong>'+esc(x.head)+'</strong>'],['尾の長さ',x=>esc(x.tail)],['体重',x=>'<strong>'+esc(x.weight)+'</strong>'],['姿の見分け方',x=>rich(x.sects[0][1])],['生息地',x=>rich((x.sects.find(([t])=>t.includes('どこに'))||x.sects[1])[1])],['詳しく読む',x=>link(x.name,x.id)]];
- main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">SIDE BY SIDE</div><h1 class="pagetitle">2種を見比べる</h1><p class="intro">2種を選んで、顔や甲羅の形を見比べられます。画像の縮尺は異なるので、大きさは下の体長と体重で比べてください。</p><div class="compare">'+comparisonColumn(a,0,b)+comparisonColumn(b,1,a)+'</div>'+viewer+'<div style="margin-top:16px">'+groups.map(([t,fn])=>'<section class="cmpgroup"><h2>'+t+'</h2><div class="cmprow"><div>'+fn(a)+'</div><div>'+fn(b)+'</div></div></section>').join('')+'</div></div>'}
+ const picker = '<dialog id="species-picker" aria-labelledby="species-picker-title"><div class="picker-head">' +
+   '<h2 id="species-picker-title"></h2><form method="dialog"><button class="flatbtn" autofocus>閉じる</button></form></div>' +
+   '<div class="picker-options" role="group" aria-labelledby="species-picker-title"></div></dialog>';
+ main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">SIDE BY SIDE</div><h1 class="pagetitle">2種を見比べる</h1><p class="intro">2種を選んで、顔や甲羅の形を見比べられます。画像の縮尺は異なるので、大きさは下の体長と体重で比べてください。</p><div class="compare">'+comparisonColumn(a,0)+comparisonColumn(b,1)+'</div>'+picker+viewer+'<div id="comparison-rows" style="margin-top:16px">'+comparisonRows(a,b)+'</div></div>';
+ bindComparisonPicker();
+}
 const journalTopics = [
   ['all','すべて'],
   ['archive','過去の論文・コラム'],
@@ -194,7 +262,7 @@ function updateStar(id){if(saved.has(id))saved.delete(id);else saved.add(id);con
  if($('[data-detailstar]'))return detailStar(id);
  if(location.hash==='#saved')return results(true);
  const old=document.querySelector('[data-bookmark="'+id+'"]');if(old){old.outerHTML=star(species.get(id));document.querySelector('[data-bookmark="'+id+'"]').focus({preventScroll:true})}}
-document.addEventListener('input',e=>{if(e.target.id==='query'){filters.q=e.target.value;announce(results()+'種')}});document.addEventListener('change',e=>{if(!e.target.matches('[data-cmp]'))return;const pos=e.target.dataset.cmp;history.replaceState(null,'','#compare/'+$('#cmp0').value+'/'+$('#cmp1').value);showCompare($('#cmp0').value,$('#cmp1').value);$('#cmp'+pos).focus({preventScroll:true});announce('比較を更新しました')});
+document.addEventListener('input',e=>{if(e.target.id==='query'){filters.q=e.target.value;announce(results()+'種')}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-enlarge'))return openComparisonImage(species.get(Number(b.dataset.enlarge)));
  if(b.hasAttribute('data-bookmark')||b.hasAttribute('data-detailstar'))return updateStar(Number(b.dataset.bookmark||b.dataset.detailstar));
