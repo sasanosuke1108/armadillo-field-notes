@@ -7,25 +7,30 @@ function formatChangeDay(day){
   const [y,m,d]=day.split('-').map(Number);
   return y+'年'+m+'月'+d+'日';
 }
-function homeChangesSection(){
-  return '<section class="wrap latest-section" id="home-changes" aria-labelledby="changes-title"><div class="latest-heading"><h2 class="sectiontitle" id="changes-title">最近の更新</h2></div><div id="change-content"><p role="status">更新履歴を読み込んでいます…</p></div></section>';
+function showChanges() {
+  nav('changes');
+  main.innerHTML = '<div class="wrap innerpage"><h1 class="pagetitle">更新情報</h1>' +
+    '<p class="changes-date">最終更新日　<time data-last-content-day>読み込み中…</time></p>' +
+    '<div id="change-content"><p role="status">更新履歴を読み込んでいます…</p></div></div>';
+  loadChanges();
 }
 function displayChanges(){
   const area=document.getElementById('change-content');
-  if(!area||!changeLists)return;
+  if(!changeLists)return;
   const fields=document.querySelectorAll('[data-last-content-day]');
   for(const node of fields){
     if(lastContentDay){node.textContent=formatChangeDay(lastContentDay);node.setAttribute('datetime',lastContentDay);}
     else node.textContent='更新履歴なし';
   }
+  if(!area)return;
   area.innerHTML='<div class="latest-columns">'+changeKinds.map(kind=>{
     const isArticle=kind==='article',name=isArticle?'読みもの':'クイズ',list=changeLists[kind];
     const items=extraHistory.has(kind)?list.items:list.items.slice(0,3);
     const more=items.length<list.items.length||Boolean(list.next);
-    return '<section class="latest-list"><h3>'+icon(isArticle?'book':'quiz')+name+'</h3>'+
+    return '<section class="latest-list"><h2>'+icon(isArticle?'book':'quiz')+name+'</h2>'+
       (items.length?'<ul>'+items.map(entry=>{
         const day=entry.cursor.slice(0,10),revised=entry.action==='revised';
-        const href=(isArticle?'#article/':'#quiz/question/')+encodeURIComponent(entry.key);
+        const href=(isArticle?'#article/':'#quiz/question/')+encodeURIComponent(entry.key)+(isArticle?'?from=changes':'');
         return '<li><div class="latest-meta"><time datetime="'+esc(day)+'">'+esc(formatChangeDay(day))+'</time><span class="latest-type '+(revised?'revised':'added')+'">'+(revised?'修正':'追加')+'</span></div><a class="latest-item" '+(isArticle?'data-history-article="'+esc(entry.key)+'" ':'')+'href="'+esc(href)+'">'+esc(entry.title)+'</a>'+
           (entry.note?'<p>'+esc(entry.note)+'</p>':'')+'</li>';
       }).join('')+'</ul>':'<p>更新履歴はまだありません。</p>')+
@@ -44,9 +49,7 @@ async function getChanges(query=''){
   const dates=changeKinds.map(kind=>changes[kind][0]?.cursor.slice(0,10)).filter(Boolean);
   return {lastUpdated:dates.sort().at(-1),article:changePage(changes.article),quiz:changePage(changes.quiz)};
 }
-async function loadHomeChanges(){
-  const area=document.getElementById('change-content');
-  if(!area)return;
+async function loadChanges(){
   if(changeLists)displayChanges();
   if(fetchingChanges)return fetchingChanges;
   fetchingChanges=(async()=>{
@@ -62,10 +65,14 @@ async function loadHomeChanges(){
       displayChanges();
     }catch{
       const current=document.getElementById('change-content');
+      if(!changeLists){
+        const day=document.querySelector('[data-last-content-day]');
+        if(day)day.textContent='取得できませんでした';
+      }
       if(current){
         const msg='更新履歴を取得できませんでした。<button type="button" class="flatbtn" data-retry-changes>再読み込み</button>';
         if(changeLists){const notice=document.getElementById('changes-feedback');if(notice)notice.innerHTML=msg;}
-        else {current.innerHTML='<p role="status">'+msg+'</p>';const day=document.querySelector('[data-last-content-day]');if(day)day.textContent='取得できませんでした';}
+        else current.innerHTML='<p role="status">'+msg+'</p>';
       }
     }finally{fetchingChanges=null;}
   })();
@@ -92,7 +99,7 @@ async function moreChanges(kind){
   }
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-retry-changes]')){loadHomeChanges();return;}
+  if(e.target.closest('[data-retry-changes]')){loadChanges();return;}
   const articleLink=e.target.closest('[data-history-article]');
   if(articleLink&&articleLink.dataset.historyArticle.startsWith('news-')){
     const key=articleLink.dataset.historyArticle;
@@ -102,13 +109,13 @@ document.addEventListener('click',e=>{
   if(more)moreChanges(more.dataset.moreChanges);
 });
 function refreshVisibleHistory(){
-  if(document.visibilityState==='visible'&&document.getElementById('change-content')&&Date.now()-fetchedChangesAt>60000)loadHomeChanges();
+  if(document.visibilityState==='visible'&&document.querySelector('[data-last-content-day]')&&Date.now()-fetchedChangesAt>60000)loadChanges();
 }
 document.addEventListener('visibilitychange',refreshVisibleHistory);
 window.addEventListener('pageshow',refreshVisibleHistory);
 
 async function showChangedQuestion(id){
-  nav('quiz','changes','最近の更新に戻る');
+  nav('changes','changes','更新情報に戻る');
   const initial=location.hash;
   main.innerHTML='<div class="wrap innerpage"><p role="status">問題を読み込んでいます…</p></div>';
   try{

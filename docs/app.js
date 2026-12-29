@@ -6,6 +6,7 @@ const familyShort=['ヒメ類','ムツオビ・ケナガ類','スベオ・オオ
 const colors=['#ab6b75','#a5783d','#418174','#5a7795'];
 const paths={pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',book:'<path d="M3 5c4-1 6 0 9 2 3-2 6-3 9-2v14c-4-1-6 0-9 2-3-2-6-3-9-2z"/><path d="M12 7v14"/>',bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',compare:'<rect x="2.5" y="5" width="7" height="14" rx="1.5"/><rect x="14.5" y="5" width="7" height="14" rx="1.5"/>',journal:'<path d="M5 3h14v18H5zM8 3v18m3-13h5m-5 4h5"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',cross:'<path d="m6 6 12 12M6 18 18 6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h2M3 12h2M3 19h2"/>',ext:'<path d="M13 4h7v7M20 4l-9 9M10 6H5v13h13v-5"/>',leaf:'<path d="M4 18C2 9 11 3 21 4c0 9-6 15-14 13M3 21 17 8"/>'};
 paths.quiz='<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .2c0 2-2.5 2-2.5 4M12 16h.01"/>';
+paths.history='<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>';
 const icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+paths[n]+'</svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich=s=>esc(s).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
@@ -45,7 +46,7 @@ if (typeof ResizeObserver === 'function') {
 
 function nav(active, returnRoute, returnLabel){
   setBackLink(returnRoute, returnLabel);
-  $('#menu').innerHTML=[['catalog','book','種を探す'],['compare','compare','見比べる'],['japan','pin','日本で見る'],['journal','journal','読みもの'],['quiz','quiz','クイズ'],['saved','bookmark','お気に入り']].map(([id,ico,label])=>'<a href="#'+id+'" '+(id===active?'class="on" aria-current="page"':'')+'>'+icon(ico)+label+'</a>').join('')}
+  $('#menu').innerHTML=[['catalog','book','種を探す'],['compare','compare','見比べる'],['japan','pin','日本で見る'],['journal','journal','読みもの'],['changes','history','更新情報'],['quiz','quiz','クイズ'],['saved','bookmark','お気に入り']].map(([id,ico,label])=>'<a href="#'+id+'" '+(id===active?'class="on" aria-current="page"':'')+'>'+icon(ico)+label+'</a>').join('')}
 function hero(home){return '<section class="hero"><div class="wrap herogrid"><div><div class="eyebrow">'+icon('leaf')+' ARMADILLO FIELD GUIDE</div>'+(home?'<a class="home-updated" href="#changes">最終更新日 <time data-last-content-day>読み込み中…</time></a>':'')+'<h1>世界の<br>アルマジロ図鑑</h1><p class="herotext">土を掘る爪、身を守る甲羅。<br>南北アメリカに暮らす25種の姿をたどります。</p><div class="herometrics"><span><strong>25</strong> 種</span><span><strong>10</strong> 属</span><span><strong>4</strong> 科</span></div>'+guideEntrances()+'<button type="button" data-show-install class="install-link hero-install">スマホのホーム画面に追加</button></div><figure class="plate"><a href="#species/32" aria-label="ヒメアルマジロの解説を読む">'+img(32,'eager')+'</a><figcaption><span>ヒメアルマジロ · 1832年の博物画</span><span class="latin">Chlamyphorus truncatus</span></figcaption></figure></div></section>'}
 const familyTag=s=>'<span class="familytag" style="--family:'+colors[s.family]+'"><i></i>'+familyShort[s.family]+'</span>';
 function star(s){const on=saved.has(s.id);return '<button class="bookmark '+(on?'on':'')+'" data-bookmark="'+s.id+'" aria-label="'+esc(s.name+'をお気に入り'+(on?'から外す':'に追加'))+'" aria-pressed="'+on+'" title="お気に入り">'+icon('bookmark')+'</button>'}
@@ -56,7 +57,7 @@ function results(onlySaved=false){const query=normalize(filters.q.trim()).split(
  $('#qty').textContent=ids.length+' 種';const el=$('#results');el.className='cards '+layout;
  el.innerHTML=ids.length?ids.map(id=>card(species.get(id))).join(''):(onlySaved?'<div class="empty"><p>気になる種のしおりを押すと、ここに並びます。</p><a class="flatbtn" href="#catalog">'+icon('book')+'図鑑から探す</a></div>':'<div class="empty"><p>この条件に合う種が見つかりませんでした。</p><button class="flatbtn" data-reset>検索条件をクリア</button></div>');
  return ids.length}
-function showCatalog(home){lastCollection='catalog';nav('catalog');main.innerHTML=hero(home)+(home?homeChangesSection():'')+'<section id="catalogsection" class="wrap library"><div class="secrow"><div><div class="over" lang="en">SPECIES INDEX</div><div class="titleline"><h2 class="sectiontitle">種を探す</h2><span class="qty" id="qty"></span></div></div><label class="search">'+icon('search')+'<input id="query" type="search" aria-label="種名・生息地・特徴で検索" placeholder="種名・生息地・特徴で検索" value="'+esc(filters.q)+'"></label></div><div class="filterbar"><div class="chips" aria-label="仲間で絞り込み">'+['すべて',...familyShort].map((t,i)=>'<button class="chip '+(filters.family===i-1?'on':'')+'" data-family="'+(i-1)+'" aria-pressed="'+(filters.family===i-1)+'">'+t+'</button>').join('')+'</div>'+switches()+'</div><div id="results"></div></section>';results();if(home)loadHomeChanges();else return $('#catalogsection')}
+function showCatalog(home){lastCollection='catalog';nav('catalog');main.innerHTML=hero(home)+'<section id="catalogsection" class="wrap library"><div class="secrow"><div><div class="over" lang="en">SPECIES INDEX</div><div class="titleline"><h2 class="sectiontitle">種を探す</h2><span class="qty" id="qty"></span></div></div><label class="search">'+icon('search')+'<input id="query" type="search" aria-label="種名・生息地・特徴で検索" placeholder="種名・生息地・特徴で検索" value="'+esc(filters.q)+'"></label></div><div class="filterbar"><div class="chips" aria-label="仲間で絞り込み">'+['すべて',...familyShort].map((t,i)=>'<button class="chip '+(filters.family===i-1?'on':'')+'" data-family="'+(i-1)+'" aria-pressed="'+(filters.family===i-1)+'">'+t+'</button>').join('')+'</div>'+switches()+'</div><div id="results"></div></section>';results();if(home)loadChanges();else return $('#catalogsection')}
 function showSaved(){nav('saved');lastCollection='saved';main.innerHTML='<div class="wrap innerpage"><div class="secrow"><div><div class="over" lang="en">BOOKMARKS</div><div class="titleline"><h1 class="pagetitle">お気に入り</h1><span class="qty" id="qty"></span></div></div>'+switches()+'</div><p class="intro">このブラウザでしおりを付けた種を読み返せます。</p><div id="results"></div></div>';results(true)}
 function ext(label,url){return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+icon('ext')+'</a>'}
 function sourceList(links){return '<ul>'+links.map(([n,u])=>'<li>'+ext(n,u)+'</li>').join('')+'</ul>'}
@@ -106,7 +107,12 @@ function showJournal(requested) {
     '<div class="tinylist"><a class="flatbtn" href="assets/field-guide.pdf" target="_blank" rel="noopener">'+icon('book')+
     '世界のアルマジロ図鑑（36ページ）</a><a class="flatbtn" href="assets/care-guide.pdf" target="_blank" rel="noopener">'+icon('book')+'暮らしと飼育（9ページ）</a></div></div>';
 }
-function showArticle(a){nav('journal','journal','読みもの一覧に戻る');const render=([t,v,b],index)=>t==='prose'?'<section id="article-section-'+(index+1)+'"><h2>'+esc(v)+'</h2><p>'+rich(b)+'</p></section>':t==='note'?'<p class="fine">'+rich(v)+'</p>':'<div class="tablewrap"><table><thead><tr>'+v.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+b.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+function articleNav() {
+  const from = new URLSearchParams(location.hash.split('?')[1]).get('from');
+  if (from === 'changes') nav('changes','changes','更新情報に戻る');
+  else nav('journal','journal','読みもの一覧に戻る');
+}
+function showArticle(a){articleNav();const render=([t,v,b],index)=>t==='prose'?'<section id="article-section-'+(index+1)+'"><h2>'+esc(v)+'</h2><p>'+rich(b)+'</p></section>':t==='note'?'<p class="fine">'+rich(v)+'</p>':'<div class="tablewrap"><table><thead><tr>'+v.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+b.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">'+esc(a.tag)+'</div><h1 class="pagetitle">'+esc(a.title)+'</h1>'+(a.published?'<p class="fine">'+(a.collection==='archive'?'過去の文献 · ':'')+(a.kind==='paper'?'研究論文':'コラム')+'　原文の発表時期 '+publicationLabel(a.published)+'</p>':'')+'<p class="intro">'+rich(a.intro)+'</p><div class="story">'+a.sections.map(render).join('')+(a.species.length?'<section><h2>登場した種</h2><div class="tinylist">'+a.species.map(id=>link(species.get(id).name,id)).join('')+'</div></section>':'')+'<section class="sources"><h2>この記事の出典</h2>'+sourceList(a.sources)+'</section></div><a class="flatbtn" href="#journal/'+a.topic+'">'+esc(journalTopics.find(([key])=>key===a.topic)[1])+'の読みものへ</a></div>'}
 function showSources(){nav('','home','図鑑のホーム');main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">REFERENCES</div><h1 class="pagetitle">文献・画像の出典</h1><p class="intro">分類は米国哺乳類学会のデータベース第2.5版を採用しました。初版の分類確認日は2026年11月24日です。2026年12月29日に種別の研究・保全資料と国内施設の公式展示案内を追加しました。各解説の下に根拠となる資料があります。</p><section class="gloss"><h2 class="subhead">図鑑で使う言葉</h2><p><strong>科・属・種</strong>（生きものの仲間を大きくまとめた順）。同じ属には近縁の種が含まれます。</p><p><strong>学名</strong>（世界で共通して使う名前）。一般的な和名を確認できなかった種には、詳細画面で説明名であることを示しました。</p></section><section class="sources"><h2 class="subhead">分類・解説の参考資料</h2>'+sourceList(atlas.references)+'</section><section class="sources"><h2 class="subhead">写真・標本・博物画</h2><p>画像によって一覧で表示範囲を調整しています。各画像の利用条件と原資料を以下に記載します。</p><ul>'+atlas.species.filter(s=>s.type!=='解説図').map(s=>'<li><a href="#species/'+s.id+'">'+esc(s.name)+'</a>　'+credit(s)+'</li>').join('')+'</ul></section><section class="sources"><h2 class="subhead">地図</h2>'+sourceList([['Natural Earth ／ World Atlas の国境データ','https://github.com/topojson/world-atlas']])+'</section></div>'}
 function route(){const [page='home',a,b]=location.hash.slice(1).split('?')[0].split('/');let target,title,focusSel=null;
@@ -115,13 +121,13 @@ function route(){const [page='home',a,b]=location.hash.slice(1).split('?')[0].sp
  else if(page==='compare'){showCompare(a,b);title='2種を見比べる'}
  else if(page==='japan'){showJapan();title='日本で見られるアルマジロ'}
  else if(page==='quiz'&&a==='question'){showChangedQuestion(b);title='クイズの更新内容'}
- else if(page==='changes'){showCatalog(true);target=$('#home-changes');title='最近の更新'}
+ else if(page==='changes'){showChanges();title='更新情報'}
  else if(page==='quiz'){showQuiz(a,b);title='アルマジロクイズ'}
  else if(page==='primer'){showPrimer(a);title='はじめてのアルマジロ';if(/^\d+$/.test(a||''))target=document.getElementById('primer-'+a)}
  else if(page==='journal'){showJournal(a);title='読みもの'}
  else if(page==='article'&&atlas.articles.some(x=>x.key===a)){const art=atlas.articles.find(x=>x.key===a);showArticle(art);title=art.title;if(/^\d+$/.test(b||''))target=document.getElementById('article-section-'+b)}
  else if(page==='article'&&a?.startsWith('news-')){
-   nav('journal','journal','読みもの一覧に戻る');title='読みもの';
+   articleNav();title='読みもの';
    if(journalState!=='loading')fetchLinkedArticle(a);
    const state=requestedArticles.get(a);
    const notice=state==='absent'?'<p>指定された記事は見つかりませんでした。</p>':state==='error'?'<p>記事を取得できませんでした。</p><button type="button" class="flatbtn" data-journal-retry>再読み込み</button>':'<p role="status">読みものを開いています…</p>';
