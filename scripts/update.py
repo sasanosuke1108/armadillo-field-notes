@@ -4,9 +4,11 @@ from datetime import datetime, timedelta
 import json
 import re
 import random
+import subprocess
+import time
 from urllib.request import Request, build_opener, ProxyHandler
 from zoneinfo import ZoneInfo
-from discover import collect, fingerprint, FEED, STATE, ROOT, FIRST_YEAR, TERMS
+from discover import collect, fingerprint, FEED, STATE, ROOT, FIRST_YEAR, TERMS, previous_month, ARCHIVE_COLUMNS
 
 JP = re.compile(r'[ぁ-んァ-ン一-龯]')
 NUMBER = re.compile(r'[0-9]+(?:[.,][0-9]+)*')
@@ -109,7 +111,7 @@ def append(feed, source, draft, day):
     key='news-'+fingerprint(source)
     if any(x['key']==key for x in feed['articles']): return
     ids=[s['id'] for s in mentioned_species(source)]
-    archive=source['published'][:4]<str(day.year) or (len(source['published'])==10 and source['published']<(day-timedelta(days=120)).isoformat())
+    archive=source['published'][:7]<previous_month(day)[0].isoformat()[:7]
     section=['prose',draft['heading'],draft['body']]
     paper=source['kind']=='paper'
     article={'kind':source['kind'],'collection':'archive' if archive else 'new','topic':'science' if paper else 'field',
@@ -132,40 +134,62 @@ def write_json(path,data):
     temp.write_text(json.dumps(data,ensure_ascii=False,indent=1)+'\n')
     temp.replace(path)
 
+def update(today, state, feed, preview=False, time_budget=110*60):
+    start,end=previous_month(today)
+    print(f'対象期間 {start} ～ {end}（日本時間）。取得できなかった過去分は継続して調べます。')
+    # Anchor on the first enabled month so failed sources can catch up on the next run.
+    state.setdefault('monthlyStart',start.isoformat())
+    groups=collect(today,feed,state)
+    attempts=state.setdefault('attempts',{})
+    all_rows={}
+    for rows in groups.values(): all_rows.update(rows)
+    candidates=[(k,r) for k,r in all_rows.items() if k not in attempts]
+    # Check the target month first, then continue with earlier publications.
+    candidates.sort(key=lambda item:item[1]['published'],reverse=True)
+    print(f'取得できた検索先 {len(groups)}、重複・校閲済みを除いた候補 {len(candidates)} 件。')
+    if preview: return
+    if candidates:
+        subprocess.run(['bash',str(ROOT/'scripts/start-model.sh')],check=True)
+    stop=time.monotonic()+time_budget
+    added=0
+    for key,row in candidates:
+        if time.monotonic()>=stop: break
+        try: draft=prepare(row)
+        except Skip as exc:
+            print('保留',row['url'],str(exc))
+        else:
+            append(feed,row,draft,today)
+            print('採用',row['url'],draft['title'])
+            added+=1
+        attempts[key]=today.isoformat()
+    following=(end+timedelta(days=1)).isoformat()
+    cursors=state.setdefault('monthlySources',{})
+    archive=state.setdefault('archiveDone',{})
+    for source,rows in groups.items():
+        if any(k not in attempts for k in rows): continue
+        if source=='archive-papers':
+            year=state.get('nextYear',FIRST_YEAR)
+            state['nextYear']=FIRST_YEAR if year>=end.year-1 else year+1
+            archive['papers']=end.isoformat()
+        elif source=='archive-column':
+            turn=(state.get('columnTurn',0)+1)%len(ARCHIVE_COLUMNS)
+            page=state.get('columnPage',2)
+            state['columnTurn']=turn
+            state['columnPage']=page if turn else (2 if page>=12 else page+1)
+            archive['column']=end.isoformat()
+        else:
+            cursors[source]=following
+    print(f'{added}本と{added}問を採用。未校閲の候補は次回に引き継ぎます。')
+    if added: write_json(FEED,feed)
+    write_json(STATE,state)
+
 def main():
     args=argparse.ArgumentParser()
-    args.add_argument('--check-only',action='store_true')
-    args.add_argument('--limit',type=int,default=4)
+    args.add_argument('--preview',action='store_true',help='検索のみ。モデルを起動せず、データも保存しません。')
     options=args.parse_args()
     today=datetime.now(ZoneInfo('Asia/Tokyo')).date()
     feed=json.loads(FEED.read_text())
     state=json.loads(STATE.read_text()) if STATE.exists() else {}
-    rows,available=collect(today,feed,state)
-    attempts=state.get('attempts',{})
-    added=0
-    for row in rows[:options.limit]:
-        try: draft=prepare(row)
-        except Skip as exc:
-            print('保留',row['url'],str(exc))
-            attempts[fingerprint(row)]=str(today)
-            continue
-        append(feed,row,draft,today)
-        print('採用',row['url'],draft['title'])
-        if options.check_only: print(json.dumps(draft,ensure_ascii=False))
-        added+=1
-        if added==2: break
-    year=state.get('nextYear',FIRST_YEAR)
-    if 'archive-papers' in available:
-        year=FIRST_YEAR if year>=today.year-1 else year+1
-    # Missing pages are normal on short feeds. Rotate the source even when one is unavailable.
-    turn=state.get('columnTurn',0)+1
-    page=state.get('columnPage',2)
-    if turn==4: turn=0; page=2 if page>=12 else page+1
-    state={'nextYear':year,'columnTurn':turn,'columnPage':page,
-           'attempts':{k:v for k,v in attempts.items() if v>str(today-timedelta(days=60))}}
-    print(f'{len(rows)}件を発見、{added}本と{added}問を採用。')
-    if not options.check_only:
-        if added: write_json(FEED,feed)
-        write_json(STATE,state)
+    update(today,state,feed,options.preview)
 
 if __name__=='__main__': main()
