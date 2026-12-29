@@ -112,7 +112,8 @@ function quizPlay(round){
     return '<button type="button" data-quiz="pick" data-choice="'+choice+'" data-at="'+at+'" class="quiz-choice'+(correct?' is-right':wrong?' is-wrong':'')+'" '+(answered?'disabled':'')+'><span class="quiz-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(q.choices[choice])+'</span>'+(mark?'<strong class="quiz-choice-mark">'+mark+'</strong>':'')+'</button>';
   }).join('');
   const next=at===quizSize-1?quizLink('10問の結果を見る',quizPath('result',round.id),true):quizLink('次の問題へ',quizPath('play',round.id,at+1),true);
-  quizFrame(back('quiz','クイズのトップ')+'<div class="quiz-question"><div class="quiz-step"><span>'+(round.mode==='practice'?'復習':'アルマジロクイズ')+'</span><strong>第 '+(at+1)+' 問 / '+quizSize+' 問</strong></div>'+
+  setBackLink('quiz','クイズのトップ');
+  quizFrame('<div class="quiz-question"><div class="quiz-step"><span>'+(round.mode==='practice'?'復習':'アルマジロクイズ')+'</span><strong>第 '+(at+1)+' 問 / '+quizSize+' 問</strong></div>'+
     '<progress aria-label="回答した問題数" max="'+quizSize+'" value="'+round.answers.length+'"></progress><h1 id="quiz-prompt" tabindex="-1">'+esc(q.prompt)+'</h1>'+
     (answered?'':'<p class="fine">答えを一つ選ぶと、正解と解説が表示されます。</p>')+'<div class="quiz-choices" role="group" aria-labelledby="quiz-prompt">'+buttons+'</div>'+
     (answered?'<section class="quiz-feedback '+(right?'is-right':'is-wrong')+'" tabindex="-1"><h2>'+(right?'正解です':'不正解です')+'</h2><p><strong>正解　'+esc(q.choices[0])+'</strong></p><p>'+esc(q.why)+'</p>'+quizReference(q,round,at,'play')+'</section><div class="quiz-actions">'+next+'</div>':'')+'</div>');
@@ -124,7 +125,8 @@ function quizResult(round){
     const q=quizQuestions.get(item.id), choice=round.answers[i], correct=choice===0;
     return '<details class="quiz-review" id="review-'+i+'" '+(location.hash.includes('?at=')&&at===i?'open':'')+'><summary><span class="quiz-status '+(correct?'right':'wrong')+'">'+(correct?'正解':'不正解')+'</span><span><small>第'+(i+1)+'問</small>'+esc(q.prompt)+'</span></summary><div><p>あなたの回答　<strong>'+esc(q.choices[choice])+'</strong></p>'+(!correct?'<p>正解　<strong>'+esc(q.choices[0])+'</strong></p>':'')+'<p>'+esc(q.why)+'</p>'+quizReference(q,round,i,'result')+'</div></details>';
   }).join('');
-  quizFrame(back('quiz','クイズのトップ')+'<div class="quiz-score"><h1 class="pagetitle">クイズの結果</h1><p><strong>'+round.score+'</strong> / '+quizSize+' 問正解</p><span>'+esc(quizDate(round.started))+' 開始</span></div><h2>答え合わせ</h2>'+details+'<div class="quiz-actions">'+quizButton('もう一度10問に挑戦','start',true)+(round.score<quizSize?quizButton('間違えた問題を優先して10問','practice'):'')+quizLink('挑戦履歴を見る','#quiz')+'</div>');
+  setBackLink('quiz','クイズのトップ');
+  quizFrame('<div class="quiz-score"><h1 class="pagetitle">クイズの結果</h1><p><strong>'+round.score+'</strong> / '+quizSize+' 問正解</p><span>'+esc(quizDate(round.started))+' 開始</span></div><h2>答え合わせ</h2>'+details+'<div class="quiz-actions">'+quizButton('もう一度10問に挑戦','start',true)+(round.score<quizSize?quizButton('間違えた問題を優先して10問','practice'):'')+quizLink('挑戦履歴を見る','#quiz')+'</div>');
   if(location.hash.includes('?at='))document.getElementById('review-'+at)?.scrollIntoView({block:'center'});
 }
 async function showQuiz(mode,id){

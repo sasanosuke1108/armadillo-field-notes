@@ -108,10 +108,9 @@ document.addEventListener('visibilitychange',refreshVisibleHistory);
 window.addEventListener('pageshow',refreshVisibleHistory);
 
 async function showChangedQuestion(id){
-  nav('quiz');
+  nav('quiz','changes','最近の更新に戻る');
   const initial=location.hash;
-  const backLink=back('changes','最近の更新に戻る');
-  main.innerHTML='<div class="wrap innerpage">'+backLink+'<p role="status">問題を読み込んでいます…</p></div>';
+  main.innerHTML='<div class="wrap innerpage"><p role="status">問題を読み込んでいます…</p></div>';
   try{
     let q=quizQuestions.get(id);
     const dynamic=/^jq-(news-[a-f0-9]{32})-[1-3]$/.exec(id);
@@ -123,8 +122,8 @@ async function showChangedQuestion(id){
     if(initial!==location.hash)return;
     if(!q)throw Error('問題が見つかりませんでした。');
     const choices=quizShuffle(q.choices).map(c=>'<li>'+esc(c)+'</li>').join('');
-    main.innerHTML='<div class="wrap innerpage question-preview">'+backLink+'<p class="fine">クイズの更新内容</p><h1 class="pagetitle">'+esc(q.prompt)+'</h1><ol class="preview-choices" type="A">'+choices+'</ol><details class="preview-answer"><summary>正解と解説を見る</summary><p><strong>'+esc(q.choices[0])+'</strong></p><p>'+esc(q.why)+'</p><a class="quiz-source" href="#'+esc(q.section)+'">'+icon('book')+esc(q.label)+'</a></details>'+quizLink('10問クイズを開く','#quiz',true)+'</div>';
+    main.innerHTML='<div class="wrap innerpage question-preview"><p class="fine">クイズの更新内容</p><h1 class="pagetitle">'+esc(q.prompt)+'</h1><ol class="preview-choices" type="A">'+choices+'</ol><details class="preview-answer"><summary>正解と解説を見る</summary><p><strong>'+esc(q.choices[0])+'</strong></p><p>'+esc(q.why)+'</p><a class="quiz-source" href="#'+esc(q.section)+'">'+icon('book')+esc(q.label)+'</a></details>'+quizLink('10問クイズを開く','#quiz',true)+'</div>';
   }catch(e){
-    if(initial===location.hash)main.innerHTML='<div class="wrap innerpage">'+backLink+'<p role="status">'+esc(e.message)+'</p></div>';
+    if(initial===location.hash)main.innerHTML='<div class="wrap innerpage"><p role="status">'+esc(e.message)+'</p></div>';
   }
 }

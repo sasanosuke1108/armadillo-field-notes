@@ -111,9 +111,8 @@ function showJapan() {
   directoryResults();
 }
 function showPrimer(chapter) {
-  nav('journal');
-  main.innerHTML='<div class="wrap innerpage sourcepage">'+back('journal','読みもの一覧')+
-    '<div class="over">ARMADILLO BASICS</div><h1 class="pagetitle">はじめてのアルマジロ</h1><p class="intro">甲羅のしくみ、食べ物、化石からわかった進化まで。気になる問いを選んで読めます。</p>'+
+  nav('journal','journal','読みもの一覧に戻る');
+  main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">ARMADILLO BASICS</div><h1 class="pagetitle">はじめてのアルマジロ</h1><p class="intro">甲羅のしくみ、食べ物、化石からわかった進化まで。気になる問いを選んで読めます。</p>'+
     guideChapters.map((c,i)=>'<details class="primer-item" id="primer-'+(i+1)+'" '+(i===(chapter?Number(chapter)-1:0)?'open':'')+'><summary>'+esc(c.title)+'</summary><div><p>'+rich(c.body)+'</p>'+
       (c.example.length?'<div class="tinylist">'+c.example.map(id=>link(species.get(id).name,id)).join('')+'</div>':'')+
       '<div class="sources">'+sourceList(c.sources)+'</div></div></details>').join('')+
