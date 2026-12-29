@@ -61,16 +61,65 @@ function showCatalog(home){lastCollection='catalog';nav('catalog');main.innerHTM
 function showSaved(){nav('saved');lastCollection='saved';main.innerHTML='<div class="wrap innerpage"><div class="secrow"><div><div class="over" lang="en">BOOKMARKS</div><div class="titleline"><h1 class="pagetitle">お気に入り</h1><span class="qty" id="qty"></span></div></div>'+switches()+'</div><p class="intro">このブラウザでしおりを付けた種を読み返せます。</p><div id="results"></div></div>';results(true)}
 function ext(label,url){return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+icon('ext')+'</a>'}
 function sourceList(links){return '<ul>'+links.map(([n,u])=>'<li>'+ext(n,u)+'</li>').join('')+'</ul>'}
-function credit(s){const [author,lic,url]=s.credit;let licUrl={'CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/','CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/','CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/'}[lic];return '<span class="credit">'+esc(s.type)+' · '+(url?ext(author,url):esc(author))+' ／ '+(licUrl?ext(lic,licUrl):esc(lic))+'</span>'}
+function credit(s){const [author,lic,url]=s.credit;let licUrl={'CC BY-SA 3.0':'https://creativecommons.org/licenses/by-sa/3.0/','CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/','CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/','CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/'}[lic];return '<span class="credit">'+esc(s.type)+' · '+(url?ext(author,url):esc(author))+' ／ '+(licUrl?ext(lic,licUrl):esc(lic))+'</span>'}
 function related(s){return atlas.articles.filter(a=>a.species.includes(s.id))}
 function dims(s){return '<dl class="facts">'+[['体の長さ',s.head],['尾の長さ',s.tail],['体重',s.weight]].map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'}
 function showSpecies(s){nav('catalog',lastCollection,lastCollection==='saved'?'お気に入りに戻る':'種の一覧に戻る');const peer=({25:29,26:27,27:29,28:46,29:25,30:32,31:33,32:30,33:31,34:37,35:39,36:40,37:41,38:44,39:35,40:36,41:34,42:37,43:44,44:43,45:31,46:28,47:48,48:47,49:33})[s.id];const region=s.sects.find(([t])=>t.includes('どこに'))||s.sects[1];
  main.innerHTML='<div class="wrap innerpage"><div>'+familyTag(s)+'<h1 class="detailtitle">'+esc(s.name)+'</h1><span class="latin" lang="la">'+esc(s.latin)+'</span> · <span lang="en">'+esc(s.en)+'</span></div>'+(s.custom?'<p class="fine">この日本語名は、分布や近縁種に基づく本図鑑の説明名です。</p>':'')+'<div class="actionset"><button data-detailstar="'+s.id+'" class="action">'+icon('bookmark')+'<span></span></button><a class="action" href="#compare/'+s.id+'/'+peer+'">'+icon('compare')+'ほかの種と比較</a></div>'+profileLinks(s)+'<div class="detailgrid"><figure class="figkeep"><div class="widepic">'+img(s.id,'eager')+'</div><figcaption>'+credit(s)+'</figcaption></figure><div><div class="over">FIELD NOTES</div><p style="font-size:1.13rem;margin:0">'+rich(s.lead)+'</p>'+dims(s)+'<p class="fine">体の長さは鼻先から尾の付け根まで。尾は別に測ります。</p><div class="mapblock"><img src="assets/map-'+s.id+'.webp" alt="色付きの国は分布国の例"><div><h3>生息地</h3><p>'+rich(region[1])+'</p></div></div><p class="fine">地図は分布する国の例を示しています。生息する地域は本文で確認できます。</p></div></div><div class="story"><div id="profile-notes"><h2 class="group-title">姿と暮らし</h2>'+s.sects.filter(a=>a!==region).map(([t,b])=>'<section><h2>'+esc(t)+'</h2><p>'+rich(b)+'</p></section>').join('')+'</div><section class="section-group" id="profile-research"><h2 class="group-title">研究と保全</h2>'+extraNotes(s)+'</section>'+speciesExhibits(s)+'<section id="profile-refs" class="sources"><h2>基本資料と関連研究</h2>'+sourceList(s.sources)+'</section>'+(related(s).length?'<section><h2>関連する読みもの</h2><div class="tinylist">'+related(s).map(a=>'<a class="flatbtn" href="#article/'+a.key+'">'+esc(a.title)+'</a>').join('')+'</div></section>':'')+'</div></div>';detailStar(s.id)}
 function detailStar(id){const b=$('[data-detailstar]');if(!b)return;const on=saved.has(id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.querySelector('span').textContent=on?'お気に入りに登録済み':'お気に入りに追加'}
+const comparisonPhotos = {
+  47: {
+    src: 'assets/compare-matacus.jpg',
+    alt: 'マタコミツオビアルマジロの横姿。顔から背中の帯、短い尾までが見える。',
+    credit: ['Ltshears','CC BY-SA 3.0','https://commons.wikimedia.org/wiki/File:Southern_Three_Banded_Armadillo_001.jpg'],
+    note: '表示用に縮小'
+  },
+  48: {
+    src: 'assets/compare-tricinctus.jpg',
+    alt: 'ミツオビアルマジロを斜め上から見た姿。顔、前足の爪、丸い甲羅が見える。',
+    credit: ['Reuber Brandão','CC BY 4.0','https://commons.wikimedia.org/wiki/File:Tolypeutes_tricinctus_466118804_(cropped).jpg'],
+    note: '公開されているトリミング版を縮小'
+  }
+};
+
+function comparisonImage(s) {
+  const photo = comparisonPhotos[s.id];
+  return photo
+    ? '<img src="' + esc(photo.src) + '" alt="' + esc(photo.alt) + '">'
+    : img(s.id, 'eager');
+}
+
+function comparisonColumn(s, index, other) {
+  const options = atlas.species.map(item =>
+    '<option value="' + item.id + '"' + (s.id === item.id ? ' selected' : '') +
+    (other.id === item.id ? ' disabled' : '') + '>' + esc(item.name) + '</option>'
+  ).join('');
+  return '<div><label for="cmp' + index + '">' + (index + 1) + '種目</label>' +
+    '<select id="cmp' + index + '" data-cmp="' + index + '">' + options + '</select>' +
+    '<figure class="compare-figure"><button type="button" class="compare-image" data-enlarge="' + s.id +
+    '" aria-haspopup="dialog" aria-label="' + esc(s.name) + 'の画像を拡大">' + comparisonImage(s) +
+    '<span class="compare-zoom" aria-hidden="true">' + icon('search') + '拡大</span></button>' +
+    '<figcaption><a href="#species/' + s.id + '" aria-label="' + esc(s.name) + 'の解説">' +
+    esc(s.name) + '</a></figcaption></figure></div>';
+}
+
+function openComparisonImage(s) {
+  const dialog = document.getElementById('compare-viewer');
+  const photo = comparisonPhotos[s.id];
+  dialog.querySelector('h2').textContent = s.name;
+  dialog.querySelector('.viewer-image').innerHTML = comparisonImage(s);
+  dialog.querySelector('.viewer-credit').innerHTML = photo
+    ? credit({type:s.type, credit:photo.credit}) + '（' + esc(photo.note) + '）'
+    : credit(s);
+  dialog.showModal();
+}
+
 function showCompare(aa,bb){nav('compare');const a=species.get(+aa)||species.get(47),b=species.get(+bb)&&+bb!==a.id?species.get(+bb):species.get(a.id===48?47:48);
- const option=(s,n,other)=>'<div><label for="cmp'+n+'">'+(n===0?'1種目':'2種目')+'</label><select id="cmp'+n+'" data-cmp="'+n+'">'+atlas.species.map(t=>'<option value="'+t.id+'" '+(s.id===t.id?'selected ':'')+(other.id===t.id?'disabled':'')+'>'+esc(t.name)+'</option>').join('')+'</select><a href="#species/'+s.id+'" aria-label="'+esc(s.name)+'の詳細"><div class="cardpic" data-type="'+s.type+'">'+img(s.id,'eager')+'</div></a></div>';
+ const viewer = '<dialog id="compare-viewer" aria-labelledby="viewer-title"><div class="viewer-head">' +
+   '<h2 id="viewer-title"></h2><form method="dialog"><button autofocus class="flatbtn">閉じる</button></form>' +
+   '</div><div class="viewer-image"></div><p class="viewer-credit"></p></dialog>';
  const groups=[['学名（世界共通の名前）',x=>'<i class="latin">'+esc(x.latin)+'</i>'],['仲間',x=>esc(atlas.families[x.family])],['体の長さ（鼻先から尾の付け根まで）',x=>'<strong>'+esc(x.head)+'</strong>'],['尾の長さ',x=>esc(x.tail)],['体重',x=>'<strong>'+esc(x.weight)+'</strong>'],['姿の見分け方',x=>rich(x.sects[0][1])],['生息地',x=>rich((x.sects.find(([t])=>t.includes('どこに'))||x.sects[1])[1])],['詳しく読む',x=>link(x.name,x.id)]];
- main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">SIDE BY SIDE</div><h1 class="pagetitle">2種を見比べる</h1><p class="intro">比べたい2種を選ぶと、体の大きさや姿の違いが並びます。</p><div class="compare">'+option(a,0,b)+option(b,1,a)+'</div><div style="margin-top:16px">'+groups.map(([t,fn])=>'<section class="cmpgroup"><h2>'+t+'</h2><div class="cmprow"><div>'+fn(a)+'</div><div>'+fn(b)+'</div></div></section>').join('')+'</div></div>'}
+ main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">SIDE BY SIDE</div><h1 class="pagetitle">2種を見比べる</h1><p class="intro">2種を選んで、顔や甲羅の形を見比べられます。画像の縮尺は異なるので、大きさは下の体長と体重で比べてください。</p><div class="compare">'+comparisonColumn(a,0,b)+comparisonColumn(b,1,a)+'</div>'+viewer+'<div style="margin-top:16px">'+groups.map(([t,fn])=>'<section class="cmpgroup"><h2>'+t+'</h2><div class="cmprow"><div>'+fn(a)+'</div><div>'+fn(b)+'</div></div></section>').join('')+'</div></div>'}
 const journalTopics = [
   ['all','すべて'],
   ['archive','過去の論文・コラム'],
@@ -147,6 +196,7 @@ function updateStar(id){if(saved.has(id))saved.delete(id);else saved.add(id);con
  const old=document.querySelector('[data-bookmark="'+id+'"]');if(old){old.outerHTML=star(species.get(id));document.querySelector('[data-bookmark="'+id+'"]').focus({preventScroll:true})}}
 document.addEventListener('input',e=>{if(e.target.id==='query'){filters.q=e.target.value;announce(results()+'種')}});document.addEventListener('change',e=>{if(!e.target.matches('[data-cmp]'))return;const pos=e.target.dataset.cmp;history.replaceState(null,'','#compare/'+$('#cmp0').value+'/'+$('#cmp1').value);showCompare($('#cmp0').value,$('#cmp1').value);$('#cmp'+pos).focus({preventScroll:true});announce('比較を更新しました')});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-enlarge'))return openComparisonImage(species.get(Number(b.dataset.enlarge)));
  if(b.hasAttribute('data-bookmark')||b.hasAttribute('data-detailstar'))return updateStar(Number(b.dataset.bookmark||b.dataset.detailstar));
  if(b.hasAttribute('data-reset')){filters={q:'',family:-1};showCatalog(false).scrollIntoView({behavior:'instant'});$('#query').focus({preventScroll:true});return}
  if(b.hasAttribute('data-family')){filters.family=Number(b.dataset.family);document.querySelectorAll('[data-family]').forEach(c=>{const on=Number(c.dataset.family)===filters.family;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});announce(results()+'種');return}
