@@ -1,0 +1,42 @@
+name: 図鑑の朝の更新
+on:
+  schedule:
+    - cron: '0 22 * * *'  # 日本時間 翌日07:00
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: field-notes-publish
+  cancel-in-progress: false
+jobs:
+  update:
+    if: ${{ toJSON(github.event.repository.private) == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: 配布前の図鑑を確認
+        run: node scripts/check.mjs
+      - name: 論文・コラムの取得、日本語の校閲、問題の作成
+        run: |
+          bash scripts/start-model.sh
+          python3 -u scripts/update.py
+          node scripts/check.mjs
+      - name: 更新と調査の続き位置を保存
+        run: |
+          git add -- docs/content/feed.json scripts/source-state.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m '読みもの・クイズと調査記録の更新'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: 公開先の更新と照合
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh
