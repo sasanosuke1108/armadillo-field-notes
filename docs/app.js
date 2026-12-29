@@ -20,7 +20,14 @@ const loaded=readStore('favorites',[]);const saved=new Set((Array.isArray(loaded
 let layout=readStore('layout','grid')==='list'?'list':'grid';
 let filters={q:'',family:-1},lastCollection='catalog';
 const announce=s=>{$('#ann').textContent=s};
-const img=(id,loading='lazy')=>'<img loading="'+loading+'" decoding="async" src="assets/species-'+id+'.webp" alt="'+esc(species.get(id).name+'の'+species.get(id).type)+'">';
+function img(id, loading = 'lazy') {
+  const s = species.get(id);
+  const file = s.portrait || ('species-' + id + '.webp');
+  const alt = s.name + (s.imageAlt ? '。' + s.imageAlt : 'の' + s.type);
+  return '<img' + (s.portrait ? ' class="species-portrait"' : '') + ' loading="' + loading +
+    '" decoding="async" src="assets/' + esc(file) + '" alt="' + esc(alt) + '">';
+}
+
 const link=(s,id)=>'<a class="flatbtn" href="#species/'+id+'">'+esc(s)+'</a>';
 const header = document.querySelector('.top');
 const backLink = document.getElementById('context-back');
@@ -61,11 +68,34 @@ function showCatalog(home){lastCollection='catalog';nav('catalog');main.innerHTM
 function showSaved(){nav('saved');lastCollection='saved';main.innerHTML='<div class="wrap innerpage"><div class="secrow"><div><div class="over" lang="en">BOOKMARKS</div><div class="titleline"><h1 class="pagetitle">お気に入り</h1><span class="qty" id="qty"></span></div></div>'+switches()+'</div><p class="intro">このブラウザでしおりを付けた種を読み返せます。</p><div id="results"></div></div>';results(true)}
 function ext(label,url){return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+icon('ext')+'</a>'}
 function sourceList(links){return '<ul>'+links.map(([n,u])=>'<li>'+ext(n,u)+'</li>').join('')+'</ul>'}
-function credit(s){const [author,lic,url]=s.credit;let licUrl={'CC BY-SA 3.0':'https://creativecommons.org/licenses/by-sa/3.0/','CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/','CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/','CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/'}[lic];return '<span class="credit">'+esc(s.type)+' · '+(url?ext(author,url):esc(author))+' ／ '+(licUrl?ext(lic,licUrl):esc(lic))+'</span>'}
+const licenseUrls = {
+  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+  'パブリックドメイン': 'https://creativecommons.org/publicdomain/mark/1.0/'
+};
+function credit(s) {
+  const [author, license, url] = s.credit;
+  const terms = licenseUrls[license];
+  return (s.imageNote ? '<span class="portrait-note">' + esc(s.imageNote) + '</span>' : '') +
+    '<span class="credit">' + esc(s.type) + ' · ' + (url ? ext(author, url) : esc(author)) +
+    ' ／ ' + (terms ? ext(license, terms) : esc(license)) +
+    (s.imageNote ? '（掲載用にWebP形式へ変換）' : '') + '</span>';
+}
+function supplementalFigures(s) {
+  if (!s.diagramLabel) return '';
+  const plate = s.plate;
+  return '<details class="field-diagram"><summary>図で見る：' + esc(s.diagramLabel) + '</summary>' +
+    '<img loading="lazy" src="assets/species-' + s.id + '.webp" alt="' + esc(s.diagramLabel) + 'の解説図"></details>' +
+    (plate ? '<figure class="historical-plate"><img loading="lazy" src="assets/' + esc(plate.file) +
+      '" alt="' + esc(plate.imageAlt) + '"><figcaption>' + credit(plate) + '</figcaption></figure>' : '');
+}
+
 function related(s){return atlas.articles.filter(a=>a.species.includes(s.id))}
 function dims(s){return '<dl class="facts">'+[['体の長さ',s.head],['尾の長さ',s.tail],['体重',s.weight]].map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'}
 function showSpecies(s){nav('catalog',lastCollection,lastCollection==='saved'?'お気に入りに戻る':'種の一覧に戻る');const peer=({25:29,26:27,27:29,28:46,29:25,30:32,31:33,32:30,33:31,34:37,35:39,36:40,37:41,38:44,39:35,40:36,41:34,42:37,43:44,44:43,45:31,46:28,47:48,48:47,49:33})[s.id];const region=s.sects.find(([t])=>t.includes('どこに'))||s.sects[1];
- main.innerHTML='<div class="wrap innerpage"><div>'+familyTag(s)+'<h1 class="detailtitle">'+esc(s.name)+'</h1><span class="latin" lang="la">'+esc(s.latin)+'</span> · <span lang="en">'+esc(s.en)+'</span></div>'+(s.custom?'<p class="fine">この日本語名は、分布や近縁種に基づく本図鑑の説明名です。</p>':'')+'<div class="actionset"><button data-detailstar="'+s.id+'" class="action">'+icon('bookmark')+'<span></span></button><a class="action" href="#compare/'+s.id+'/'+peer+'">'+icon('compare')+'ほかの種と比較</a></div>'+profileLinks(s)+'<div class="detailgrid"><figure class="figkeep"><div class="widepic">'+img(s.id,'eager')+'</div><figcaption>'+credit(s)+'</figcaption></figure><div><div class="over">FIELD NOTES</div><p style="font-size:1.13rem;margin:0">'+rich(s.lead)+'</p>'+dims(s)+'<p class="fine">体の長さは鼻先から尾の付け根まで。尾は別に測ります。</p><div class="mapblock"><img src="assets/map-'+s.id+'.webp" alt="色付きの国は分布国の例"><div><h3>生息地</h3><p>'+rich(region[1])+'</p></div></div><p class="fine">地図は分布する国の例を示しています。生息する地域は本文で確認できます。</p></div></div><div class="story"><div id="profile-notes"><h2 class="group-title">姿と暮らし</h2>'+s.sects.filter(a=>a!==region).map(([t,b])=>'<section><h2>'+esc(t)+'</h2><p>'+rich(b)+'</p></section>').join('')+'</div><section class="section-group" id="profile-research"><h2 class="group-title">研究と保全</h2>'+extraNotes(s)+'</section>'+speciesExhibits(s)+'<section id="profile-refs" class="sources"><h2>基本資料と関連研究</h2>'+sourceList(s.sources)+'</section>'+(related(s).length?'<section><h2>関連する読みもの</h2><div class="tinylist">'+related(s).map(a=>'<a class="flatbtn" href="#article/'+a.key+'">'+esc(a.title)+'</a>').join('')+'</div></section>':'')+'</div></div>';detailStar(s.id)}
+ main.innerHTML='<div class="wrap innerpage"><div>'+familyTag(s)+'<h1 class="detailtitle">'+esc(s.name)+'</h1><span class="latin" lang="la">'+esc(s.latin)+'</span> · <span lang="en">'+esc(s.en)+'</span></div>'+(s.custom?'<p class="fine">この日本語名は、分布や近縁種に基づく本図鑑の説明名です。</p>':'')+'<div class="actionset"><button data-detailstar="'+s.id+'" class="action">'+icon('bookmark')+'<span></span></button><a class="action" href="#compare/'+s.id+'/'+peer+'">'+icon('compare')+'ほかの種と比較</a></div>'+profileLinks(s)+'<div class="detailgrid"><figure class="figkeep"><div class="widepic">'+img(s.id,'eager')+'</div><figcaption>'+credit(s)+'</figcaption></figure><div><div class="over">FIELD NOTES</div><p style="font-size:1.13rem;margin:0">'+rich(s.lead)+'</p>'+dims(s)+'<p class="fine">体の長さは鼻先から尾の付け根まで。尾は別に測ります。</p><div class="mapblock"><img src="assets/map-'+s.id+'.webp" alt="色付きの国は分布国の例"><div><h3>生息地</h3><p>'+rich(region[1])+'</p></div></div><p class="fine">地図は分布する国の例を示しています。生息する地域は本文で確認できます。</p></div></div><div class="story"><div id="profile-notes"><h2 class="group-title">姿と暮らし</h2>'+supplementalFigures(s)+s.sects.filter(a=>a!==region).map(([t,b])=>'<section><h2>'+esc(t)+'</h2><p>'+rich(b)+'</p></section>').join('')+'</div><section class="section-group" id="profile-research"><h2 class="group-title">研究と保全</h2>'+extraNotes(s)+'</section>'+speciesExhibits(s)+'<section id="profile-refs" class="sources"><h2>基本資料と関連研究</h2>'+sourceList(s.sources)+'</section>'+(related(s).length?'<section><h2>関連する読みもの</h2><div class="tinylist">'+related(s).map(a=>'<a class="flatbtn" href="#article/'+a.key+'">'+esc(a.title)+'</a>').join('')+'</div></section>':'')+'</div></div>';detailStar(s.id)}
 function detailStar(id){const b=$('[data-detailstar]');if(!b)return;const on=saved.has(id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.querySelector('span').textContent=on?'お気に入りに登録済み':'お気に入りに追加'}
 const comparisonPhotos = {
   47: {
@@ -231,7 +261,7 @@ function articleNav() {
 }
 function showArticle(a){articleNav();const render=([t,v,b],index)=>t==='prose'?'<section id="article-section-'+(index+1)+'"><h2>'+esc(v)+'</h2><p>'+rich(b)+'</p></section>':t==='note'?'<p class="fine">'+rich(v)+'</p>':'<div class="tablewrap"><table><thead><tr>'+v.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+b.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">'+esc(a.tag)+'</div><h1 class="pagetitle">'+esc(a.title)+'</h1>'+(a.published?'<p class="fine">'+(a.collection==='archive'?'過去の文献 · ':'')+(a.kind==='paper'?'研究論文':'コラム')+'　原文の発表時期 '+publicationLabel(a.published)+'</p>':'')+'<p class="intro">'+rich(a.intro)+'</p><div class="story">'+a.sections.map(render).join('')+(a.species.length?'<section><h2>登場した種</h2><div class="tinylist">'+a.species.map(id=>link(species.get(id).name,id)).join('')+'</div></section>':'')+'<section class="sources"><h2>この記事の出典</h2>'+sourceList(a.sources)+'</section></div><a class="flatbtn" href="#journal/'+a.topic+'">'+esc(journalTopics.find(([key])=>key===a.topic)[1])+'の読みものへ</a></div>'}
-function showSources(){nav('','home','図鑑のホーム');main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">REFERENCES</div><h1 class="pagetitle">文献・画像の出典</h1><p class="intro">分類は米国哺乳類学会のデータベース第2.5版を採用しました。初版の分類確認日は2026年11月24日です。2026年12月29日に種別の研究・保全資料と国内施設の公式展示案内を追加しました。各解説の下に根拠となる資料があります。</p><section class="gloss"><h2 class="subhead">図鑑で使う言葉</h2><p><strong>科・属・種</strong>（生きものの仲間を大きくまとめた順）。同じ属には近縁の種が含まれます。</p><p><strong>学名</strong>（世界で共通して使う名前）。一般的な和名を確認できなかった種には、詳細画面で説明名であることを示しました。</p></section><section class="sources"><h2 class="subhead">分類・解説の参考資料</h2>'+sourceList(atlas.references)+'</section><section class="sources"><h2 class="subhead">写真・標本・博物画</h2><p>画像によって一覧で表示範囲を調整しています。各画像の利用条件と原資料を以下に記載します。</p><ul>'+atlas.species.filter(s=>s.type!=='解説図').map(s=>'<li><a href="#species/'+s.id+'">'+esc(s.name)+'</a>　'+credit(s)+'</li>').join('')+'</ul></section><section class="sources"><h2 class="subhead">地図</h2>'+sourceList([['Natural Earth ／ World Atlas の国境データ','https://github.com/topojson/world-atlas']])+'</section></div>'}
+function showSources(){nav('','home','図鑑のホーム');main.innerHTML='<div class="wrap innerpage sourcepage"><div class="over">REFERENCES</div><h1 class="pagetitle">文献・画像の出典</h1><p class="intro">分類は米国哺乳類学会のデータベース第2.5版を採用しました。初版の分類確認日は2026年11月24日です。2026年12月29日に種別の研究・保全資料と国内施設の公式展示案内を追加しました。各解説の下に根拠となる資料があります。</p><section class="gloss"><h2 class="subhead">図鑑で使う言葉</h2><p><strong>科・属・種</strong>（生きものの仲間を大きくまとめた順）。同じ属には近縁の種が含まれます。</p><p><strong>学名</strong>（世界で共通して使う名前）。一般的な和名を確認できなかった種には、詳細画面で説明名であることを示しました。</p></section><section class="sources"><h2 class="subhead">分類・解説の参考資料</h2>'+sourceList(atlas.references)+'</section><section class="sources"><h2 class="subhead">写真・標本・博物画</h2><p>画像によって一覧で表示範囲を調整しています。各画像の利用条件と原資料を以下に記載します。</p><ul>'+atlas.species.filter(s=>s.type!=='解説図').map(s=>'<li><a href="#species/'+s.id+'">'+esc(s.name)+'</a>　'+credit(s)+(s.plate?'<br>'+credit(s.plate):'')+'</li>').join('')+'</ul></section><section class="sources"><h2 class="subhead">地図</h2>'+sourceList([['Natural Earth ／ World Atlas の国境データ','https://github.com/topojson/world-atlas']])+'</section></div>'}
 function route(){const [page='home',a,b]=location.hash.slice(1).split('?')[0].split('/');let target,title,focusSel=null;
  if(page==='maincontent'){main.focus();return}
  if(page==='species'&&species.has(+a)){const s=species.get(+a);showSpecies(s);title=s.name;if(['notes','research','japan','refs'].includes(b))target=$('#profile-'+b)}

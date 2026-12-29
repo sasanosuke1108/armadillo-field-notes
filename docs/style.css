@@ -187,3 +187,11 @@ footer{border-top:1px solid var(--line);background:#edf0e7}.foot{min-height:90px
     line-height:1.35;
   }
 }
+
+.cardpic img.species-portrait{object-fit:contain;background:#ebeae2;mix-blend-mode:normal}
+.portrait-note{display:block;color:var(--ink)}
+.field-diagram{margin:12px 0 20px}
+.field-diagram summary{cursor:pointer;color:var(--forest);font-weight:600}
+.field-diagram img,.historical-plate img{display:block;width:100%;max-width:550px;height:auto;margin-block:10px}
+.historical-plate{margin:18px 0}
+.historical-plate figcaption{font-size:.85rem}
