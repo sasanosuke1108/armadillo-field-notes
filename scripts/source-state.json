@@ -1,10 +1,33 @@
 {
- "nextYear": 1941,
- "columnTurn": 1,
+ "nextYear": 1942,
+ "columnTurn": 2,
  "columnPage": 2,
  "attempts": {
   "5a0b22656559d091d97c51aa795f4736": "2026-12-29",
-  "08aadf71a28c117c3d940037349fe15c": "2026-12-29"
+  "08aadf71a28c117c3d940037349fe15c": "2026-12-29",
+  "d64aee988087a36464508d9da0afd4db": "2027-01-01"
  },
- "monthlyStart": "2026-12-01"
+ "monthlyStart": "2026-12-01",
+ "monthlySources": {
+  "paper-armadillo": "2027-01-01",
+  "paper-Dasypus": "2027-01-01",
+  "paper-Priodontes": "2027-01-01",
+  "paper-Tolypeutes": "2027-01-01",
+  "paper-Cabassous": "2027-01-01",
+  "paper-Chaetophractus": "2027-01-01",
+  "paper-Euphractus": "2027-01-01",
+  "paper-Zaedyus": "2027-01-01",
+  "paper-Chlamyphorus": "2027-01-01",
+  "paper-Calyptophractus": "2027-01-01",
+  "paper-Dasyphractus": "2027-01-01",
+  "paper-Cingulata": "2027-01-01",
+  "icas": "2027-01-01",
+  "san-diego": "2027-01-01",
+  "mongabay-es": "2027-01-01",
+  "mongabay-br": "2027-01-01"
+ },
+ "archiveDone": {
+  "papers": "2026-12-31",
+  "column": "2026-12-31"
+ }
 }
